@@ -613,7 +613,42 @@
             return a;
         }
 
-        let mcqList = shuffle(mcqRaw);
+        // Xáo trộn câu hỏi và vị trí đáp án đúng.
+        // Vị trí đáp án đúng được phân bố cân bằng A/B/C/D và không để
+        // cùng một vị trí xuất hiện quá 2 câu liên tiếp.
+        function makeAnswerPositions(count) {
+            let positions;
+            let attempts = 0;
+            do {
+                positions = [];
+                while (positions.length < count) {
+                    positions.push(...shuffle([0, 1, 2, 3]));
+                }
+                positions = positions.slice(0, count);
+                attempts++;
+            } while (
+                positions.some((value, i) => i >= 2 &&
+                    value === positions[i - 1] && value === positions[i - 2]) &&
+                attempts < 1000
+            );
+            return positions;
+        }
+
+        function prepareMCQ() {
+            const questions = shuffle(mcqRaw);
+            const answerPositions = makeAnswerPositions(questions.length);
+            return questions.map((question, index) => {
+                const correctAnswer = question.opts[question.ans];
+                const distractors = shuffle(
+                    question.opts.filter((_, optionIndex) => optionIndex !== question.ans)
+                );
+                const opts = distractors.slice();
+                opts.splice(answerPositions[index], 0, correctAnswer);
+                return { ...question, opts, ans: answerPositions[index] };
+            });
+        }
+
+        let mcqList = prepareMCQ();
         let tfList = shuffle(tfRaw);
 
         let activeTab = 'mcq'; // 'mcq' | 'tf'
@@ -823,7 +858,7 @@
             tfSkipped.clear();
             Object.keys(tfSolved).forEach(k => delete tfSolved[k]);
             Object.keys(tfWrongs).forEach(k => delete tfWrongs[k]);
-            mcqList = shuffle(mcqRaw);
+            mcqList = prepareMCQ();
             tfList = shuffle(tfRaw);
             curIdx = 0;
             renderCurrent();
