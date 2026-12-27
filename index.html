@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Cuối kì I – Tin học 12 (50 TN + 20 Đ/S)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fira Code -->
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #f8fafc; color: #0f172a; }
+        .code-box { background-color: #0f172a; color: #e2e8f0; font-family: 'Fira Code', monospace; }
+        .tab-btn.active { background: linear-gradient(135deg, #2563eb, #0d9488); color: #fff !important; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25); }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .fade-in { animation: fadeIn 0.22s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER & THANH ĐIỀU HƯỚNG -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="w-full h-1.5 bg-slate-200">
+            <div id="topProgressBar" class="h-full bg-gradient-to-r from-blue-600 via-teal-500 to-amber-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-teal-500 text-white flex items-center justify-center shadow shrink-0">
+                        <i class="fa-solid fa-laptop-code text-base"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Ôn tập Cuối kì I – Tin học 12</h1>
+                        <p class="text-[11px] text-slate-500 font-medium">50 câu Nhiều lựa chọn • 20 câu Đúng / Sai</p>
+                    </div>
+                </div>
+                <div class="md:hidden bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full text-xs font-extrabold text-emerald-700 shrink-0">
+                    <span id="solvedCountMobile">0</span>/70
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <nav class="flex overflow-x-auto gap-1.5 no-scrollbar w-full md:w-auto">
+                    <button onclick="switchTab('mcq')" id="tab-mcq" class="tab-btn active whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex-1 md:flex-none text-center">
+                        Phần I: Trắc nghiệm (50)
+                    </button>
+                    <button onclick="switchTab('tf')" id="tab-tf" class="tab-btn whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition flex-1 md:flex-none text-center">
+                        Phần II: Đúng / Sai (20)
+                    </button>
+                </nav>
+                <div class="hidden md:flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full text-xs font-extrabold text-emerald-700 shrink-0">
+                    <i class="fa-solid fa-circle-check"></i> Đúng: <span id="solvedCount">0</span>/70
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-4">
+
+        <!-- THANH THÔNG TIN & LÀM LẠI / XÁO TRỘN -->
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="text-xs sm:text-sm text-blue-900">
+                <i class="fa-solid fa-circle-info text-blue-600 mr-1.5"></i>
+                <strong>Chế độ luyện tập:</strong> Chọn <strong>sai</strong> sẽ không lộ đáp án để em tự chọn lại. Đáp án đúng chỉ hiển thị khi trả lời đúng!
+            </div>
+            <button onclick="resetAndShuffle()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-blue-200 text-xs font-bold text-blue-700 transition shrink-0">
+                <i class="fa-solid fa-shuffle mr-1"></i> Làm lại &amp; Xáo trộn
+            </button>
+        </div>
+
+        <!-- THẺ CÂU HỎI HIỆN TẠI (HIỂN THỊ TRỌN VẸN TRÊN MÀN HÌNH) -->
+        <section id="questionCardHost" class="fade-in"></section>
+
+        <!-- THANH NÚT ĐIỀU KHIỂN: CÂU TRƯỚC / BỎ QUA / CÂU TIẾP THEO -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm flex items-center justify-between gap-2">
+            <button id="btnPrev" onclick="prevQuestion()" class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-700 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-left"></i> <span>Câu trước</span>
+            </button>
+
+            <button id="btnSkip" onclick="skipQuestion()" class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-forward-step"></i> <span>Bỏ qua</span>
+            </button>
+
+            <button id="btnNext" onclick="nextQuestion()" class="px-3.5 sm:px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+                <span>Câu tiếp theo</span> <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+
+        <!-- BẢNG DANH SÁCH CÂU HỎI ĐỂ NHẢY NHANH -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-600">
+                <span id="gridTitle">Danh sách câu hỏi Phần I (1 – 50)</span>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium">
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> Đã đúng</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-amber-300 inline-block"></span> Bỏ qua</span>
+                    <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-blue-600 inline-block"></span> Đang xem</span>
+                </div>
+            </div>
+            <div id="questionGrid" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-6">
+        Web ôn tập Cuối kì I <strong>Tin học 12</strong> • Tương thích Điện thoại, Máy tính bảng, Laptop &amp; PC
+    </footer>
+
+    <script>
+        // ============================================================
+        // 1. NGÂN HÀNG 50 CÂU TRẮC NGHIỆM NHIỀU LỰA CHỌN
+        //    (24 câu từ 2 đề đính kèm + 26 câu bổ sung)
+        // ============================================================
+        const mcqRaw = [
+            // --- 12 CÂU ĐỀ 1 ---
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Đặc trưng nào sau đây thể hiện khả năng của Trí tuệ nhân tạo (AI) trong việc rút ra tri thức mới từ dữ liệu quan sát được?', opts: ['Khả năng suy luận theo luật cố định.', 'Khả năng học từ dữ liệu thực tế.', 'Khả năng lưu trữ dung lượng rất lớn.', 'Khả năng truyền tải thông tin nhanh.'], ans: 1 },
+            { topic: 'Mạng máy tính & Internet', q: 'Thiết bị mạng nào sau đây có chức năng chuyển đổi tín hiệu số sang tín hiệu tương tự và ngược lại khi kết nối LAN với Internet?', opts: ['Bộ chia tín hiệu (Hub).', 'Bộ chuyển mạch (Switch).', 'Bộ điều chế/giải điều chế (Modem).', 'Điểm truy cập không dây (WAP).'], ans: 2 },
+            { topic: 'Mạng máy tính & Internet', q: 'Khi nhiều máy tính trong cùng một mạng cục bộ (LAN) đồng thời gửi dữ liệu qua thiết bị Hub, hiện tượng nào dễ xảy ra nhất?', opts: ['Tốc độ truyền dữ liệu tăng lên tối đa.', 'Tín hiệu được định tuyến sang mạng khác.', 'Dữ liệu bị xung đột trên đường truyền.', 'Tín hiệu được chuyển đổi thành sóng radio.'], ans: 2 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Hành động nào sau đây thể hiện ứng xử có văn hoá và giữ gìn tính nhân văn khi tham gia thảo luận trên không gian mạng?', opts: ['Đăng tải bình luận chế giễu ngoại hình bạn học.', 'Chia sẻ thông tin cá nhân của người khác khi chưa xin phép.', 'Tôn trọng sự khác biệt và sử dụng ngôn ngữ lịch sự.', 'Lan truyền tin đồn chưa được kiểm chứng để câu tương tác.'], ans: 2 },
+            { topic: 'HTML', q: 'Trong ngôn ngữ HTML, cặp thẻ nào dùng để khai báo phần nội dung chính sẽ hiển thị trực tiếp trên cửa sổ trình duyệt web?', opts: ['<head> và </head>.', '<title> và </title>.', '<body> và </body>.', '<meta> và </meta>.'], ans: 2 },
+            { topic: 'HTML', q: 'Để tạo một tiêu đề có cấp độ lớn nhất và quan trọng nhất trên trang web bằng HTML, ta sử dụng thẻ nào sau đây?', opts: ['<h6>...</h6>.', '<h1>...</h1>.', '<head>...</head>.', '<title>...</title>.'], ans: 1 },
+            { topic: 'HTML', q: 'Trong HTML, cặp thẻ nào được sử dụng để tạo một danh sách có thứ tự (đánh số 1, 2, 3,...)?', opts: ['<ul>...</ul>.', '<ol>...</ol>.', '<dl>...</dl>.', '<li>...</li>.'], ans: 1 },
+            { topic: 'HTML', q: 'Thẻ HTML nào dùng để chèn một tệp hình ảnh trực tiếp vào nội dung trang web?', opts: ['<img src="...">.', '<a href="...">.', '<video src="...">.', '<audio src="...">.'], ans: 0 },
+            { topic: 'CSS', q: 'Trong ngôn ngữ CSS, thuộc tính nào được sử dụng để thay đổi màu sắc của văn bản (màu chữ)?', opts: ['background-color.', 'font-family.', 'color.', 'text-align.'], ans: 2 },
+            { topic: 'HTML', q: 'Xét thẻ HTML sau: <a href="https://thptthacba.laocai.edu.vn" target="_blank">Trường THPT Thác Bà</a>. Thuộc tính target="_blank" có tác dụng gì?', opts: ['Tải tệp liên kết về thư mục máy tính.', 'Mở trang web liên kết trong một thẻ mới.', 'Đổi màu chữ liên kết sang màu xanh lam.', 'Căn giữa dòng chữ liên kết trên màn hình.'], ans: 1 },
+            { topic: 'HTML', q: 'Khi tạo biểu mẫu (form) HTML để người dùng chọn duy nhất một giới tính (Nam hoặc Nữ), ta nên sử dụng kiểu nhập liệu nào cho thẻ <input>?', opts: ['type="checkbox".', 'type="text".', 'type="radio".', 'type="submit".'], ans: 2 },
+            { topic: 'CSS', q: 'Đoạn mã CSS nào sau đây giúp căn đều hai bên cho tất cả các đoạn văn bản (<p>) trên trang web?', opts: ['p {text-align: center;}', 'p {text-align: justify;}', 'p {text-indent: 20px;}', 'p {font-weight: bold;}'], ans: 1 },
+
+            // --- 12 CÂU ĐỀ 2 ---
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Hệ thống nào sau đây là ví dụ tiêu biểu về ứng dụng của Trí tuệ nhân tạo (AI) trong lĩnh vực xử lí ngôn ngữ tự nhiên?', opts: ['Phần mềm soạn thảo văn bản Notepad.', 'Trợ lí ảo hỗ trợ hỏi đáp ChatGPT.', 'Thiết bị lưu trữ thẻ nhớ USB 64GB.', 'Bảng tính điện tử Microsoft Excel.'], ans: 1 },
+            { topic: 'Mạng máy tính & Internet', q: 'Thiết bị mạng nào sau đây có chức năng dẫn đường (định tuyến) dữ liệu khi kết nối giữa các mạng khác nhau trên diện rộng như Internet?', opts: ['Bộ chia tín hiệu (Hub).', 'Bộ chuyển mạch (Switch).', 'Bộ định tuyến (Router).', 'Cáp mạng xoắn đôi UTP.'], ans: 2 },
+            { topic: 'Mạng máy tính & Internet', q: 'Điểm khác biệt cơ bản nhất trong cách thức hoạt động giữa Switch và Hub là gì?', opts: ['Switch chỉ gửi dữ liệu đến đúng cổng của máy nhận.', 'Switch không thể kết nối quá bốn máy tính cùng lúc.', 'Hub luôn có giá thành đắt hơn Switch rất nhiều lần.', 'Hub chỉ hỗ trợ kết nối không dây qua sóng Wi-Fi.'], ans: 0 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Việc làm nào sau đây phù hợp với đạo đức, pháp luật khi sử dụng tài nguyên số trên Internet?', opts: ['Sao chép toàn bộ bài viết của người khác rồi ghi tên mình.', 'Tôn trọng bản quyền và trích dẫn rõ nguồn khi sử dụng.', 'Bẻ khoá các phần mềm có bản quyền để sử dụng miễn phí.', 'Đăng tải video quay lén người khác lên mạng xã hội.'], ans: 1 },
+            { topic: 'HTML', q: 'Phần mở rộng (đuôi tệp) chuẩn của một tệp tin mã nguồn trang web HTML là gì?', opts: ['.docx hoặc .doc.', '.html hoặc .htm.', '.pptx hoặc .ppt.', '.xlsx hoặc .xls.'], ans: 1 },
+            { topic: 'HTML', q: 'Cặp thẻ nào trong HTML dùng để tạo một đoạn văn bản thông thường?', opts: ['<h1>...</h1>.', '<p>...</p>.', '<br>...</br>.', '<hr>...</hr>.'], ans: 1 },
+            { topic: 'HTML', q: 'Trong HTML, để tạo một dòng mới trong bảng (table), ta sử dụng cặp thẻ nào sau đây?', opts: ['<table>...</table>.', '<tr>...</tr>.', '<td>...</td>.', '<th>...</th>.'], ans: 1 },
+            { topic: 'HTML', q: 'Thẻ HTML nào được sử dụng để tạo một siêu liên kết (hyperlink) dẫn đến trang web khác?', opts: ['<link>.', '<a>.', '<img>.', '<p>.'], ans: 1 },
+            { topic: 'CSS', q: 'Trong ngôn ngữ CSS, thuộc tính nào dùng để thiết lập màu nền cho một phần tử HTML?', opts: ['text-color.', 'background-color.', 'border-color.', 'font-color.'], ans: 1 },
+            { topic: 'HTML', q: 'Xét thẻ HTML: <img src="logo.png" alt="Logo trường học">. Thuộc tính alt có ý nghĩa gì?', opts: ['Thiết lập đường dẫn lưu trữ ảnh trên máy chủ.', 'Hiển thị văn bản thay thế khi ảnh không tải được.', 'Điều chỉnh độ rộng tự động của hình ảnh.', 'Tạo đường viền màu đen bao quanh hình ảnh.'], ans: 1 },
+            { topic: 'HTML', q: 'Để người dùng có thể chọn đồng thời nhiều sở thích (Đọc sách, Thể thao, Âm nhạc) trong biểu mẫu HTML, ta sử dụng kiểu nhập liệu nào?', opts: ['type="radio".', 'type="checkbox".', 'type="password".', 'type="date".'], ans: 1 },
+            { topic: 'CSS', q: 'Đoạn mã CSS nào sau đây giúp in đậm và căn giữa nội dung của thẻ tiêu đề <h1>?', opts: ['h1 { font-weight: bold; text-align: center; }', 'h1 { font-style: italic; text-align: right; }', 'h1 { text-decoration: underline; color: red; }', 'h1 { font-size: 20px; text-align: justify; }'], ans: 0 },
+
+            // --- 26 CÂU BỔ SUNG ---
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Khả năng nào sau đây giúp hệ thống AI tự điều chỉnh hành vi dựa trên kết quả tương tác với môi trường xung quanh?', opts: ['Khả năng thích nghi.', 'Khả năng lưu trữ tĩnh.', 'Khả năng sao chép tệp.', 'Khả năng in ấn tự động.'], ans: 0 },
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Hệ thống nhận diện khuôn mặt để mở khóa điện thoại thuộc lĩnh vực ứng dụng nào của AI?', opts: ['Thị giác máy tính.', 'Xử lí bảng tính.', 'Quản trị mạng LAN.', 'Soạn thảo văn bản.'], ans: 0 },
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Điểm khác biệt chính giữa Trí tuệ nhân tạo hẹp (ANI) và Trí tuệ nhân tạo tổng quát (AGI) là gì?', opts: ['ANI chỉ giải quyết tốt một nhiệm vụ cụ thể, còn AGI có thể học và làm nhiều nhiệm vụ như con người.', 'ANI không cần dữ liệu để hoạt động.', 'AGI chỉ chạy được trên điện thoại di động.', 'Hai khái niệm này hoàn toàn giống nhau.'], ans: 0 },
+            { topic: 'Trí tuệ nhân tạo (AI)', q: 'Nguy cơ nào sau đây có thể phát sinh khi lạm dụng các công cụ AI tạo sinh mà không kiểm chứng?', opts: ['Lan truyền thông tin sai lệch (ảo giác AI) và vi phạm bản quyền.', 'Máy tính tự động tăng tốc độ CPU.', 'Dung lượng ổ cứng tự động giảm xuống.', 'Mất kết nối cáp mạng vật lí.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Giao thức nào chịu trách nhiệm đảm bảo dữ liệu được truyền đi chính xác, đầy đủ theo đúng thứ tự giữa hai máy tính trên Internet?', opts: ['TCP.', 'HTML.', 'CSS.', 'JPEG.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Giao thức nào được sử dụng để định địa chỉ logic và định tuyến các gói tin trên mạng Internet?', opts: ['IP.', 'SMTP.', 'FTP.', 'MP3.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Một địa chỉ IPv4 gồm có bao nhiêu bit và thường được biểu diễn dưới dạng 4 số thập phân cách nhau bởi dấu chấm?', opts: ['32 bit.', '16 bit.', '64 bit.', '128 bit.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Giao thức nào đảm bảo an toàn, mã hóa dữ liệu khi người dùng truy cập trang web ngân hàng hoặc thương mại điện tử?', opts: ['HTTPS.', 'HTTP.', 'TELNET.', 'DNS.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Hệ thống tên miền (DNS) trên Internet có chức năng chính là gì?', opts: ['Phân giải tên miền dạng chữ thành địa chỉ IP dạng số.', 'Lưu trữ hình ảnh của người dùng.', 'Nén tệp tin trước khi gửi email.', 'Chặn quảng cáo trên trình duyệt.'], ans: 0 },
+            { topic: 'Mạng máy tính & Internet', q: 'Thiết bị nào sau đây thường được tích hợp sẵn trong modem Wi-Fi gia đình để vừa kết nối Internet vừa cấp sóng không dây?', opts: ['Modem, Router và WAP.', 'Hub, máy in và màn hình.', 'Bàn phím, chuột và loa.', 'Ổ cứng SSD và thanh RAM.'], ans: 0 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Hành vi dùng lời lẽ lăng mạ, đe dọa, cô lập một cá nhân lặp đi lặp lại trên mạng xã hội được gọi là gì?', opts: ['Bắt nạt qua mạng (Cyberbullying).', 'Chia sẻ học liệu mở.', 'Tối ưu hóa tìm kiếm.', 'Sao lưu đám mây.'], ans: 0 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Khi phát hiện một thông tin giật gân chưa rõ nguồn gốc trên mạng xã hội, học sinh nên làm gì?', opts: ['Kiểm chứng từ nguồn chính thống trước khi tin hoặc chia sẻ.', 'Chia sẻ ngay lên tất cả các nhóm lớp.', 'Bình luận công kích người đăng bài.', 'Nhắn tin đe dọa tác giả bài viết.'], ans: 0 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Thông tin nào sau đây thuộc loại thông tin cá nhân nhạy cảm cần được bảo vệ tuyệt đối trên mạng?', opts: ['Số CCCD, mật khẩu, mã OTP và thông tin thẻ ngân hàng.', 'Tên một bài hát nổi tiếng.', 'Thời khóa biểu công khai của trường.', 'Dự báo thời tiết hằng ngày.'], ans: 0 },
+            { topic: 'Đạo đức & Văn hóa số', q: 'Việc sử dụng giấy phép Creative Commons (CC) giúp ích gì khi chia sẻ tài nguyên số?', opts: ['Giúp tác giả quy định rõ quyền được phép sử dụng lại tác phẩm của mình.', 'Tự động xóa tài liệu sau 24 giờ.', 'Chặn người dùng đọc nội dung trên điện thoại.', 'Mã hóa toàn bộ ổ cứng máy tính.'], ans: 0 },
+            { topic: 'HTML', q: 'Trong HTML, cặp thẻ nào dùng để tạo một dòng chú thích (comment) không hiển thị trên trình duyệt?', opts: ['<!-- nội dung chú thích -->', '/* nội dung chú thích */', '// nội dung chú thích', '# nội dung chú thích'], ans: 0 },
+            { topic: 'HTML', q: 'Thẻ HTML nào dùng để tạo một danh sách KHÔNG có thứ tự (dấu chấm tròn đầu dòng)?', opts: ['<ul>...</ul>', '<ol>...</ol>', '<table>...</table>', '<form>...</form>'], ans: 0 },
+            { topic: 'HTML', q: 'Thuộc tính nào của thẻ <td> hoặc <th> dùng để gộp 2 ô liền kề theo chiều DỌC (cùng một cột)?', opts: ['rowspan="2"', 'colspan="2"', 'merge="2"', 'span="2"'], ans: 0 },
+            { topic: 'HTML', q: 'Trong thẻ <form>, thuộc tính nào dùng để quy định địa chỉ máy chủ/tệp xử lí dữ liệu khi người dùng nhấn gửi?', opts: ['action', 'method', 'id', 'class'], ans: 0 },
+            { topic: 'HTML', q: 'Thẻ HTML nào được dùng để tạo ô nhập mật khẩu (ẩn các kí tự đã gõ thành dấu chấm)?', opts: ['<input type="password">', '<input type="hidden">', '<input type="text">', '<input type="email">'], ans: 0 },
+            { topic: 'HTML', q: 'Để tạo một đường kẻ ngang phân cách nội dung trên trang web, ta dùng thẻ nào?', opts: ['<hr>', '<br>', '<p>', '<b>'], ans: 0 },
+            { topic: 'CSS', q: 'Trong CSS, để định dạng khoảng cách BÊN TRONG từ nội dung phần tử tới đường viền (border), ta dùng thuộc tính nào?', opts: ['padding', 'margin', 'text-indent', 'border-spacing'], ans: 0 },
+            { topic: 'CSS', q: 'Trong CSS, để định dạng khoảng cách BÊN NGOÀI giữa đường viền của phần tử này với phần tử khác, ta dùng thuộc tính nào?', opts: ['margin', 'padding', 'line-height', 'width'], ans: 0 },
+            { topic: 'CSS', q: 'Cú pháp bộ chọn CSS nào chọn tất cả các phần tử có thuộc tính class="tieude"?', opts: ['.tieude', '#tieude', 'tieude', '*tieude'], ans: 0 },
+            { topic: 'CSS', q: 'Cú pháp kết nối một tệp CSS ngoài có tên style.css vào trang HTML chuẩn nhất là gì?', opts: ['<link rel="stylesheet" href="style.css">', '<style src="style.css"></style>', '<script href="style.css">', '<css link="style.css">'], ans: 0 },
+            { topic: 'CSS', q: 'Cú pháp viết dòng chú thích (comment) trong tệp CSS ngoài là gì?', opts: ['/* nội dung chú thích */', '<!-- nội dung chú thích -->', '// nội dung chú thích', '** nội dung chú thích **'], ans: 0 },
+            { topic: 'CSS', q: 'Đoạn mã CSS nào sau đây giúp thụt lề dòng đầu tiên của các đoạn văn (<p>) vào 25px?', opts: ['p { text-indent: 25px; }', 'p { text-align: 25px; }', 'p { padding-top: 25px; }', 'p { font-size: 25px; }'], ans: 0 }
+        ];
+
+        // ============================================================
+        // 2. NGÂN HÀNG 20 CÂU TRẮC NGHIỆM ĐÚNG / SAI
+        //    (8 câu từ 2 đề đính kèm + 12 câu bổ sung chia đều chủ đề)
+        // ============================================================
+        const tfRaw = [
+            // --- 8 CÂU TỪ 2 ĐỀ ---
+            {
+                topic: 'Mạng máy tính & Internet',
+                title: 'Quan sát sơ đồ mạng cục bộ (LAN) của phòng Tin học trường THPT Thác Bà:',
+                visual: `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4 overflow-x-auto">
+                    <svg viewBox="0 0 760 280" class="w-full min-w-[540px] h-auto mx-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ mạng cục bộ phòng Tin học trường THPT Thác Bà">
+                        <!-- Đường kết nối -->
+                        <g stroke="#334155" stroke-width="2.2" fill="none">
+                            <!-- Internet -> Modem -> Router -->
+                            <line x1="95" y1="60" x2="180" y2="60"/>
+                            <line x1="275" y1="60" x2="355" y2="60"/>
+                            <!-- Router -> WAP -->
+                            <line x1="455" y1="60" x2="545" y2="60"/>
+                            <!-- Sóng Wi-Fi từ WAP tới Laptop & ĐT -->
+                            <line x1="620" y1="45" x2="675" y2="32" stroke="#0d9488" stroke-dasharray="5,4"/>
+                            <line x1="620" y1="75" x2="675" y2="88" stroke="#0d9488" stroke-dasharray="5,4"/>
+                            <!-- Router -> Switch -->
+                            <line x1="405" y1="88" x2="405" y2="145"/>
+                            <!-- Switch -> PC 1, PC 2, Máy in, Hub -->
+                            <path d="M 405 190 L 405 208 L 110 208 L 110 225"/>
+                            <path d="M 405 208 L 245 208 L 245 225"/>
+                            <path d="M 405 208 L 385 208 L 385 225"/>
+                            <path d="M 405 208 L 545 208 L 545 225"/>
+                            <!-- Hub -> PC 3, PC 4 -->
+                            <line x1="595" y1="245" x2="645" y2="230"/>
+                            <line x1="595" y1="255" x2="645" y2="262"/>
+                        </g>
+
+                        <!-- Internet (Cloud) -->
+                        <g transform="translate(15, 28)">
+                            <path d="M22 44 C8 44 2 34 6 24 C10 14 22 10 32 14 C38 4 56 4 64 16 C76 16 82 26 78 36 C74 44 64 44 56 44 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                            <text x="42" y="31" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Internet</text>
+                            <text x="42" y="56" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(ISP)</text>
+                        </g>
+
+                        <!-- Modem quang -->
+                        <g transform="translate(180, 36)">
+                            <rect width="95" height="48" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+                            <text x="47.5" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">Modem</text>
+                            <text x="47.5" y="36" text-anchor="middle" font-size="10" fill="#0369a1">quang</text>
+                        </g>
+
+                        <!-- Router -->
+                        <g transform="translate(355, 34)">
+                            <rect width="100" height="54" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+                            <text x="50" y="25" text-anchor="middle" font-size="12" font-weight="700" fill="#4c1d95">Router</text>
+                            <text x="50" y="40" text-anchor="middle" font-size="9.5" fill="#6d28d9">(Bộ định tuyến)</text>
+                        </g>
+
+                        <!-- WAP (Wi-Fi) -->
+                        <g transform="translate(545, 36)">
+                            <rect width="75" height="48" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+                            <text x="37.5" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">WAP</text>
+                            <text x="37.5" y="36" text-anchor="middle" font-size="10" fill="#0f766e">(Wi-Fi)</text>
+                        </g>
+
+                        <!-- Laptop & Điện thoại -->
+                        <g transform="translate(675, 14)">
+                            <rect width="70" height="32" rx="7" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+                            <text x="35" y="20" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">Laptop</text>
+                        </g>
+                        <g transform="translate(675, 72)">
+                            <rect width="70" height="32" rx="7" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+                            <text x="35" y="20" text-anchor="middle" font-size="10.5" font-weight="700" fill="#134e4a">Điện thoại</text>
+                        </g>
+
+                        <!-- Switch (24 cổng) -->
+                        <g transform="translate(320, 145)">
+                            <rect width="170" height="45" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                            <text x="85" y="21" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">Switch (24 cổng)</text>
+                            <text x="85" y="36" text-anchor="middle" font-size="9.5" fill="#92400e">Bộ chuyển mạch</text>
+                        </g>
+
+                        <!-- PC 1 -->
+                        <g transform="translate(68, 225)">
+                            <rect width="84" height="40" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+                            <text x="42" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">PC 1</text>
+                        </g>
+
+                        <!-- PC 2 -->
+                        <g transform="translate(203, 225)">
+                            <rect width="84" height="40" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+                            <text x="42" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">PC 2</text>
+                        </g>
+
+                        <!-- Máy in mạng -->
+                        <g transform="translate(335, 225)">
+                            <rect width="100" height="40" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.8"/>
+                            <text x="50" y="24" text-anchor="middle" font-size="10.5" font-weight="700" fill="#831843">Máy in mạng</text>
+                        </g>
+
+                        <!-- Hub (8 cổng) -->
+                        <g transform="translate(495, 225)">
+                            <rect width="100" height="40" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+                            <text x="50" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#7f1d1d">Hub</text>
+                            <text x="50" y="32" text-anchor="middle" font-size="9.5" fill="#991b1b">(8 cổng)</text>
+                        </g>
+
+                        <!-- PC 3 & PC 4 -->
+                        <g transform="translate(645, 212)">
+                            <rect width="82" height="28" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+                            <text x="41" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">PC 3</text>
+                        </g>
+                        <g transform="translate(645, 246)">
+                            <rect width="82" height="28" rx="6" fill="#ffffff" stroke="#475569" stroke-width="1.6"/>
+                            <text x="41" y="18" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">PC 4</text>
+                        </g>
+                    </svg>
+                </div>`,
+                items: [
+                    { t: 'Thiết bị WAP (Wi-Fi) cho phép Laptop và điện thoại thông minh kết nối vào mạng LAN thông qua sóng vô tuyến điện.', a: true },
+                    { t: 'Khi PC 1 gửi dữ liệu cho PC 2, thiết bị Switch sẽ phát tán tín hiệu đó ra tất cả các cổng kết nối còn lại tương tự như Hub.', a: false },
+                    { t: 'Nếu nhà trường muốn nâng cấp phòng máy để giảm thiểu tối đa hiện tượng xung đột tín hiệu, giải pháp hợp lí là thay thế Hub bằng Switch.', a: true },
+                    { t: 'Máy in mạng kết nối vào Switch chỉ cho phép duy nhất PC 1 in ấn tài liệu, các máy tính PC 3 và PC 4 không thể truy cập được máy in này.', a: false }
+                ]
+            },
+            {
+                topic: 'Đạo đức & Văn hóa số',
+                title: 'Trong giờ sinh hoạt lớp 12A1, một nhóm học sinh thảo luận về việc sử dụng mạng xã hội khi đăng tải bài viết phản ánh một sự việc xảy ra tại trường:',
+                items: [
+                    { t: 'Khi giao tiếp trên mạng xã hội, học sinh cần tôn trọng quyền riêng tư và uy tín của cá nhân, tổ chức liên quan.', a: true },
+                    { t: 'Việc sử dụng tài khoản ẩn danh để đăng thông tin sai sự thật sẽ hoàn toàn không vi phạm pháp luật vì không ai biết danh tính thật.', a: false },
+                    { t: 'Nếu vô tình thấy một bài viết bôi nhọ danh dự của bạn cùng lớp, hành động nhân văn là nhấn chia sẻ rộng rãi để mọi người cùng vào bình luận.', a: false },
+                    { t: 'Khi trích dẫn hình ảnh hoặc bài viết từ trang web khác để đăng tải làm tư liệu học tập, học sinh cần ghi rõ nguồn tác giả để tôn trọng bản quyền.', a: true }
+                ]
+            },
+            {
+                topic: 'HTML',
+                title: 'Cho đoạn mã HTML tạo biểu mẫu đăng kí tham gia Câu lạc bộ Tin học:',
+                visual: `<pre class="code-box p-3 rounded-xl text-xs overflow-x-auto"><code>&lt;form action="xuly.php" method="post"&gt;\n  &lt;label for="hoten"&gt;Họ và tên:&lt;/label&gt;\n  &lt;input type="text" id="hoten" name="hoten"&gt;&lt;br&gt;\n  &lt;label for="email"&gt;Email:&lt;/label&gt;\n  &lt;input type="email" id="email" name="email"&gt;&lt;br&gt;\n  &lt;input type="submit" value="Gửi đăng kí"&gt;\n&lt;/form&gt;</code></pre>`,
+                items: [
+                    { t: 'Thẻ <form> được dùng để bao bọc toàn bộ các phần tử nhập liệu của biểu mẫu web.', a: true },
+                    { t: 'Phần tử <input type="submit"> dùng để tạo ô văn bản cho phép người dùng nhập địa chỉ thư điện tử.', a: false },
+                    { t: 'Khi người dùng nháy chuột vào nhãn "Họ và tên:", con trỏ soạn thảo sẽ tự động chuyển vào ô nhập liệu có id="hoten".', a: true },
+                    { t: 'Thuộc tính type="email" giúp trình duyệt tự động kiểm tra sơ bộ định dạng email hợp lệ trước khi gửi dữ liệu.', a: true }
+                ]
+            },
+            {
+                topic: 'CSS',
+                title: 'Một học sinh thiết kế bảng điểm thi học kì I trên trang web và viết đoạn mã CSS định dạng:',
+                visual: `<pre class="code-box p-3 rounded-xl text-xs overflow-x-auto"><code>&lt;style&gt;\n  h2 { color: #1F4E79; text-align: center; }\n  th { background-color: #D9E2F3; font-weight: bold; }\n&lt;/style&gt;</code></pre>`,
+                items: [
+                    { t: 'Để tạo tiêu đề các cột in đậm và có nền xanh nhạt, ta phải dùng cặp thẻ <th>...</th> cho hàng tiêu đề của bảng.', a: true },
+                    { t: 'Trong mã CSS trên, nếu muốn toàn bộ chữ trong các ô dữ liệu <td> căn giữa, ta thêm quy tắc td { text-align: left; }.', a: false },
+                    { t: 'Dòng mã h2 { color: #1F4E79; text-align: center; } áp dụng kiểu định dạng nội tuyến (inline CSS) trực tiếp vào từng thẻ <h2>.', a: false },
+                    { t: 'Để gộp 2 ô liền kề theo chiều ngang (cùng một hàng) trong bảng HTML, ta sử dụng thuộc tính colspan="2" trong thẻ <td> hoặc <th>.', a: true }
+                ]
+            },
+            {
+                topic: 'Mạng máy tính & Internet',
+                title: 'Quan sát sơ đồ kết nối mạng của thư viện trường THPT Thác Bà:',
+                visual: `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4 overflow-x-auto">
+                    <svg viewBox="0 0 760 270" class="w-full min-w-[540px] h-auto mx-auto" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ kết nối mạng thư viện trường THPT Thác Bà">
+                        <!-- Đường kết nối -->
+                        <g stroke="#334155" stroke-width="2.2" fill="none">
+                            <!-- Internet -> Modem A -> Router B -> WAP -->
+                            <line x1="100" y1="60" x2="175" y2="60"/>
+                            <line x1="295" y1="60" x2="365" y2="60"/>
+                            <line x1="485" y1="60" x2="555" y2="60"/>
+                            <!-- Sóng Wi-Fi -->
+                            <line x1="650" y1="60" x2="682" y2="60" stroke="#0d9488" stroke-dasharray="5,4"/>
+                            <!-- Router B -> Switch tầng 1 -->
+                            <line x1="425" y1="88" x2="425" y2="140"/>
+                            <!-- Switch tầng 1 -> Máy chủ, Máy 1 -->
+                            <path d="M 355 162 L 245 162 L 245 208"/>
+                            <path d="M 355 162 L 120 162 L 120 208"/>
+                            <!-- Switch tầng 1 -> Switch tầng 2 -->
+                            <line x1="495" y1="162" x2="560" y2="162" stroke="#2563eb" stroke-width="2.5"/>
+                            <!-- Switch tầng 2 -> Máy 2, Máy in LAN -->
+                            <path d="M 625 184 L 625 196 L 560 196 L 560 212"/>
+                            <path d="M 625 196 L 685 196 L 685 212"/>
+                        </g>
+
+                        <!-- Internet (VNPT) -->
+                        <g transform="translate(15, 28)">
+                            <path d="M22 44 C8 44 2 34 6 24 C10 14 22 10 32 14 C38 4 56 4 66 16 C78 16 84 26 80 36 C76 44 66 44 58 44 Z" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+                            <text x="43" y="30" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Internet</text>
+                            <text x="43" y="56" text-anchor="middle" font-size="10" font-weight="600" fill="#475569">(VNPT)</text>
+                        </g>
+
+                        <!-- Thiết bị A (Modem) -->
+                        <g transform="translate(175, 34)">
+                            <rect width="120" height="52" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+                            <text x="60" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">Thiết bị A</text>
+                            <text x="60" y="38" text-anchor="middle" font-size="10.5" fill="#0369a1">(Modem)</text>
+                        </g>
+
+                        <!-- Thiết bị B (Router) -->
+                        <g transform="translate(365, 34)">
+                            <rect width="120" height="52" rx="12" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+                            <text x="60" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#4c1d95">Thiết bị B</text>
+                            <text x="60" y="38" text-anchor="middle" font-size="10.5" fill="#6d28d9">(Router)</text>
+                        </g>
+
+                        <!-- WAP -->
+                        <g transform="translate(555, 34)">
+                            <rect width="95" height="52" rx="10" fill="#ccfbf1" stroke="#0d9488" stroke-width="2"/>
+                            <text x="47.5" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">WAP</text>
+                            <text x="47.5" y="38" text-anchor="middle" font-size="10" fill="#0f766e">(Phát Wi-Fi)</text>
+                        </g>
+
+                        <!-- Điện thoại / HS -->
+                        <g transform="translate(682, 40)">
+                            <rect width="66" height="40" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.6"/>
+                            <text x="33" y="18" text-anchor="middle" font-size="9.5" font-weight="700" fill="#134e4a">Điện thoại</text>
+                            <text x="33" y="31" text-anchor="middle" font-size="9" fill="#0f766e">(Wi-Fi)</text>
+                        </g>
+
+                        <!-- Switch tầng 1 -->
+                        <g transform="translate(355, 140)">
+                            <rect width="140" height="44" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                            <text x="70" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350f">Switch tầng 1</text>
+                        </g>
+
+                        <!-- Nhãn cáp nối -->
+                        <text x="528" y="154" text-anchor="middle" font-size="9" font-weight="600" fill="#1d4ed8">Cáp nối</text>
+
+                        <!-- Switch tầng 2 -->
+                        <g transform="translate(560, 140)">
+                            <rect width="130" height="44" rx="9" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+                            <text x="65" y="26" text-anchor="middle" font-size="11.5" font-weight="700" fill="#78350f">Switch tầng 2</text>
+                        </g>
+
+                        <!-- Máy chủ -->
+                        <g transform="translate(75, 208)">
+                            <rect width="90" height="42" rx="8" fill="#e2e8f0" stroke="#334155" stroke-width="1.8"/>
+                            <text x="45" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Máy chủ</text>
+                        </g>
+
+                        <!-- Máy 1 -->
+                        <g transform="translate(200, 208)">
+                            <rect width="90" height="42" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+                            <text x="45" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Máy 1</text>
+                        </g>
+
+                        <!-- Máy 2 -->
+                        <g transform="translate(515, 212)">
+                            <rect width="90" height="42" rx="8" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+                            <text x="45" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Máy 2</text>
+                        </g>
+
+                        <!-- Máy in LAN -->
+                        <g transform="translate(635, 212)">
+                            <rect width="100" height="42" rx="8" fill="#fce7f3" stroke="#db2777" stroke-width="1.8"/>
+                            <text x="50" y="25" text-anchor="middle" font-size="10.5" font-weight="700" fill="#831843">Máy in LAN</text>
+                        </g>
+                    </svg>
+                </div>`,
+                items: [
+                    { t: 'Thiết bị A (Modem) có nhiệm vụ chuyển đổi tín hiệu giữa mạng cục bộ của thư viện và đường truyền Internet của nhà mạng VNPT.', a: true },
+                    { t: 'Các máy tính Máy 1, Máy 2 và Máy in LAN đều nằm trong cùng một mạng cục bộ (LAN) và có thể chia sẻ tài nguyên cho nhau.', a: true },
+                    { t: 'Nếu kết nối giữa Switch tầng 1 và Switch tầng 2 bị đứt cáp, Máy 1 vẫn có thể truy cập Internet bình thường thông qua Thiết bị B (Router).', a: true },
+                    { t: 'Thiết bị WAP (Phát Wi-Fi) bắt buộc phải kết nối với máy in LAN mới có thể cấp quyền truy cập Internet cho điện thoại của học sinh.', a: false }
+                ]
+            },
+            {
+                topic: 'Đạo đức & Văn hóa số',
+                title: 'Trong giờ học Tin học, cô giáo yêu cầu học sinh trao đổi về các tình huống giao tiếp và ứng xử an toàn trên không gian mạng:',
+                items: [
+                    { t: 'Không chia sẻ mật khẩu tài khoản mạng xã hội hay thông tin nhạy cảm (số CCCD, mã OTP) cho người lạ trên Internet.', a: true },
+                    { t: 'Việc bình luận khiếm nhã, công kích cá nhân trên mạng xã hội không gây tổn thương tinh thần vì chỉ diễn ra ở thế giới ảo.', a: false },
+                    { t: 'Khi nhận được một đường liên kết lạ từ người quen với lời nhắn "Bạn trúng thưởng điện thoại", học sinh nên kiểm chứng lại trước khi nhấp vào.', a: true },
+                    { t: 'Khi phát hiện bạn bè bị bắt nạt qua mạng (cyberbullying), học sinh nên im lặng bỏ qua để tránh bị liên luỵ.', a: false }
+                ]
+            },
+            {
+                topic: 'HTML',
+                title: 'Cho đoạn mã HTML tạo danh sách liên kết phục vụ học tập:',
+                visual: `<pre class="code-box p-3 rounded-xl text-xs overflow-x-auto"><code>&lt;h3&gt;TÀI LIỆU HỌC TẬP&lt;/h3&gt;\n&lt;ol&gt;\n  &lt;li&gt;&lt;a href="toan.html"&gt;Môn Toán học&lt;/a&gt;&lt;/li&gt;\n  &lt;li&gt;&lt;a href="tinhoc.html" target="_blank"&gt;Môn Tin học&lt;/a&gt;&lt;/li&gt;\n&lt;/ol&gt;</code></pre>`,
+                items: [
+                    { t: 'Thẻ <h3> định dạng tiêu đề nhỏ hơn thẻ <h1> và lớn hơn thẻ <h4>.', a: true },
+                    { t: 'Đoạn mã trên sẽ hiển thị một danh sách không có thứ tự sử dụng các dấu chấm tròn ở đầu dòng.', a: false },
+                    { t: 'Khi người dùng nháy vào mục "Môn Tin học", trang web tinhoc.html sẽ được mở ra trong một thẻ trình duyệt mới.', a: true },
+                    { t: 'Thuộc tính href trong thẻ <a> dùng để chỉ định đường dẫn tới tài nguyên đích mà liên kết trỏ tới.', a: true }
+                ]
+            },
+            {
+                topic: 'CSS',
+                title: 'Một nhóm học sinh thiết kế bảng thời khoá biểu lớp 12A1 và viết mã CSS:',
+                visual: `<pre class="code-box p-3 rounded-xl text-xs overflow-x-auto"><code>&lt;style&gt;\n  table { border-collapse: collapse; width: 100%; }\n  th { background-color: #E2EFDA; color: #274E13; }\n&lt;/style&gt;</code></pre>`,
+                items: [
+                    { t: 'Thuộc tính border-collapse: collapse; giúp gộp các đường viền đôi của bảng thành một đường viền đơn gọn gàng.', a: true },
+                    { t: 'Để các ô dữ liệu <td> có viền mảnh màu đen, ta chỉ cần thêm quy tắc border: 1px solid black; cho bộ chọn td.', a: true },
+                    { t: 'Trong mã HTML tạo bảng trên, mỗi hàng dữ liệu được khai báo bằng một cặp thẻ <tr>...</tr>.', a: true },
+                    { t: 'Nếu muốn đổi màu chữ toàn bộ các tiêu đề cột <th> thành màu đỏ, ta thay đổi thuộc tính background-color thành red.', a: false }
+                ]
+            },
+
+            // --- 12 CÂU BỔ SUNG (ĐỦ 20 CÂU ĐÚNG / SAI) ---
+            {
+                topic: 'Trí tuệ nhân tạo (AI)',
+                title: 'Về khái niệm và ứng dụng của Trí tuệ nhân tạo (AI) trong đời sống:',
+                items: [
+                    { t: 'AI có thể thực hiện một số công việc đòi hỏi trí tuệ như nhận dạng giọng nói, dịch ngôn ngữ và chẩn đoán hình ảnh y tế.', a: true },
+                    { t: 'Mọi hệ thống máy tính có cài đặt phần mềm văn phòng đều được gọi là hệ thống Trí tuệ nhân tạo.', a: false },
+                    { t: 'Một trong những đặc trưng quan trọng của AI là khả năng học từ dữ liệu để cải thiện hiệu suất theo thời gian.', a: true },
+                    { t: 'Con người hoàn toàn có thể phó mặc mọi quyết định đạo đức và pháp lí cho hệ thống AI mà không cần giám sát.', a: false }
+                ]
+            },
+            {
+                topic: 'Trí tuệ nhân tạo (AI)',
+                title: 'Về cơ hội và thách thức của AI tạo sinh (Generative AI) đối với học sinh:',
+                items: [
+                    { t: 'AI tạo sinh có thể hỗ trợ học sinh giải thích bài học, tóm tắt văn bản và gợi ý ý tưởng lập trình.', a: true },
+                    { t: 'Thông tin do AI tạo ra luôn chính xác tuyệt đối 100%, không bao giờ có hiện tượng sai lệch.', a: false },
+                    { t: 'Việc sao chép nguyên văn bài làm do AI tạo ra rồi nộp như sản phẩm cá nhân vi phạm tính trung thực học thuật.', a: true },
+                    { t: 'AI hoàn toàn không có khả năng hỗ trợ xử lí ngôn ngữ tự nhiên tiếng Việt.', a: false }
+                ]
+            },
+            {
+                topic: 'Mạng máy tính & Internet',
+                title: 'Về bộ giao thức TCP/IP và địa chỉ IP trên mạng Internet:',
+                items: [
+                    { t: 'Địa chỉ IP giúp định danh các thiết bị tham gia vào mạng Internet tại một thời điểm.', a: true },
+                    { t: 'Giao thức IP chịu trách nhiệm đảm bảo dữ liệu không bị mất mát và được ghép đúng thứ tự ở máy nhận.', a: false },
+                    { t: 'Địa chỉ IPv6 được phát triển nhằm khắc phục tình trạng cạn kiệt địa chỉ của chuẩn IPv4.', a: true },
+                    { t: 'Tên miền www.moet.gov.vn sẽ được hệ thống DNS phân giải thành địa chỉ IP tương ứng trước khi trình duyệt kết nối.', a: true }
+                ]
+            },
+            {
+                topic: 'Mạng máy tính & Internet',
+                title: 'Về kết nối mạng không dây (Wi-Fi) và chia sẻ tài nguyên mạng:',
+                items: [
+                    { t: 'Điểm truy cập không dây (WAP) cho phép các thiết bị di động kết nối vào mạng LAN bằng sóng vô tuyến.', a: true },
+                    { t: 'Để chia sẻ một thư mục trong mạng LAN, máy tính cung cấp thư mục đó cần tắt nguồn hoàn toàn.', a: false },
+                    { t: 'Đặt mật khẩu mạnh cho mạng Wi-Fi giúp hạn chế người lạ truy cập trái phép vào mạng nội bộ.', a: true },
+                    { t: 'Cáp quang truyền tín hiệu bằng ánh sáng nên có tốc độ cao và ít bị nhiễu điện từ hơn cáp đồng.', a: true }
+                ]
+            },
+            {
+                topic: 'Đạo đức & Văn hóa số',
+                title: 'Về bảo vệ thông tin cá nhân và an toàn trên không gian mạng:',
+                items: [
+                    { t: 'Cần đặt mật khẩu mạnh và bật xác thực hai yếu tố (2FA) để bảo vệ tài khoản cá nhân.', a: true },
+                    { t: 'Chia sẻ mã OTP ngân hàng cho người tự xưng là nhân viên hỗ trợ qua điện thoại là việc làm an toàn.', a: false },
+                    { t: 'Nên kiểm tra lại địa chỉ trang web (URL) và giao thức HTTPS trước khi đăng nhập tài khoản quan trọng.', a: true },
+                    { t: 'Ảnh chụp căn cước công dân không phải là thông tin cá nhân nhạy cảm nên có thể đăng công khai lên mạng.', a: false }
+                ]
+            },
+            {
+                topic: 'Đạo đức & Văn hóa số',
+                title: 'Về bản quyền số và quy tắc ứng xử văn minh trên mạng xã hội:',
+                items: [
+                    { t: 'Luôn xin phép và ghi rõ nguồn khi sử dụng hình ảnh, bài viết có bản quyền của người khác.', a: true },
+                    { t: 'Chia sẻ mã nguồn độc hại (virus) lên mạng chỉ để đùa vui là hành vi hoàn toàn hợp pháp.', a: false },
+                    { t: 'Giấy phép Creative Commons (CC) cho phép tác giả chia sẻ tác phẩm kèm điều kiện sử dụng rõ ràng.', a: true },
+                    { t: 'Khi giao tiếp trực tuyến cần giữ thái độ lịch sự, tôn trọng quan điểm khác biệt của người đối thoại.', a: true }
+                ]
+            },
+            {
+                topic: 'HTML',
+                title: 'Về cấu trúc tệp HTML và các thẻ định dạng văn bản cơ bản:',
+                items: [
+                    { t: 'Dòng <!DOCTYPE html> khai báo cho trình duyệt biết tài liệu được viết theo chuẩn HTML5.', a: true },
+                    { t: 'Thẻ <title> chứa tiêu đề trang web hiển thị trên thanh tiêu đề/thẻ (tab) của trình duyệt.', a: true },
+                    { t: 'Thẻ <strong> và <b> đều làm cho văn bản được hiển thị in đậm.', a: true },
+                    { t: 'Thẻ <br> bắt buộc phải có thẻ đóng </br> mới hợp lệ trong chuẩn HTML5.', a: false }
+                ]
+            },
+            {
+                topic: 'HTML',
+                title: 'Về việc chèn hình ảnh, âm thanh và video vào trang web bằng HTML5:',
+                items: [
+                    { t: 'Thuộc tính src trong thẻ <img> dùng để chỉ định đường dẫn đến tệp hình ảnh.', a: true },
+                    { t: 'Có thể dùng thuộc tính width và height để điều chỉnh kích thước hiển thị của hình ảnh.', a: true },
+                    { t: 'Trong thẻ <audio> hoặc <video>, thuộc tính controls giúp hiển thị thanh điều khiển (phát, tạm dừng, âm lượng).', a: true },
+                    { t: 'Thẻ <img> là thẻ đôi nên bắt buộc phải có thẻ đóng </img>.', a: false }
+                ]
+            },
+            {
+                topic: 'HTML',
+                title: 'Về việc tạo bảng dữ liệu và siêu liên kết trong HTML:',
+                items: [
+                    { t: 'Cặp thẻ <table>...</table> dùng để khai báo và bao bọc toàn bộ cấu trúc một bảng.', a: true },
+                    { t: 'Thuộc tính rowspan="2" dùng để gộp 2 ô liền kề theo chiều ngang (trên cùng một hàng).', a: false },
+                    { t: 'Thuộc tính target="_blank" trong thẻ <a> giúp mở liên kết trong một thẻ trình duyệt mới.', a: true },
+                    { t: 'Cặp thẻ <caption>...</caption> dùng để tạo tiêu đề (chú thích) chung cho bảng dữ liệu.', a: true }
+                ]
+            },
+            {
+                topic: 'CSS',
+                title: 'Về ba cách thiết lập CSS (Internal, External, Inline):',
+                items: [
+                    { t: 'CSS trong (Internal CSS) được đặt trong cặp thẻ <style>...</style> bên trong phần tử <head>.', a: true },
+                    { t: 'CSS ngoài (External CSS) chỉ có thể áp dụng cho duy nhất một tệp HTML trong toàn bộ website.', a: false },
+                    { t: 'CSS nội tuyến (Inline CSS) được khai báo trực tiếp bằng thuộc tính style="..." trong thẻ mở của phần tử.', a: true },
+                    { t: 'Tách riêng tệp CSS ngoài giúp dễ dàng đồng bộ và bảo trì giao diện cho website có hàng chục trang web.', a: true }
+                ]
+            },
+            {
+                topic: 'CSS',
+                title: 'Cho đoạn mã CSS: p { text-indent: 15px; color: blue; font-size: 16px; }',
+                items: [
+                    { t: 'Bộ chọn của mẫu định dạng trên áp dụng cho tất cả các thẻ đoạn văn <p> trên trang web.', a: true },
+                    { t: 'Dòng đầu tiên của mỗi đoạn văn <p> sẽ được thụt lề vào 15 pixel.', a: true },
+                    { t: 'Các quy định trong vùng mô tả CSS được ngăn cách với nhau bởi dấu chấm phẩy (;).', a: true },
+                    { t: 'Thuộc tính color: blue; có tác dụng đổi màu nền của đoạn văn sang màu xanh dương.', a: false }
+                ]
+            },
+            {
+                topic: 'CSS',
+                title: 'Về mô hình hộp (Box Model) và các bộ chọn CSS nâng cao:',
+                items: [
+                    { t: 'Thuộc tính padding tạo khoảng cách bên trong từ nội dung phần tử đến đường viền (border).', a: true },
+                    { t: 'Thuộc tính margin tạo khoảng cách bên ngoài đường viền giữa phần tử này với phần tử khác.', a: true },
+                    { t: 'Bộ chọn lớp (Class Selector) bắt đầu bằng dấu thăng (#) đứng trước tên lớp.', a: false },
+                    { t: 'Bộ chọn nhóm h1, h2 { color: red; } áp dụng chữ màu đỏ đồng thời cho cả thẻ <h1> và <h2>.', a: true }
+                ]
+            }
+        ];
+
+        // ============================================================
+        // 3. TRẠNG THÁI, XÁO TRỘN & HIỂN THỊ TỪNG CÂU
+        // ============================================================
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        let mcqList = shuffle(mcqRaw);
+        let tfList = shuffle(tfRaw);
+
+        let activeTab = 'mcq'; // 'mcq' | 'tf'
+        let curIdx = 0;
+
+        // Trạng thái trả lời (không công bố đáp án khi sai!)
+        const mcqSolved = new Set();     // index đã chọn đúng
+        const mcqWrongs = {};            // { idx: Set(oi đã chọn sai) }
+        const mcqSkipped = new Set();    // index đã bỏ qua
+
+        const tfSolved = {};             // { qi: Set(ii đã đúng) }
+        const tfWrongs = {};             // { qi: Set(ii đã sai) }
+        const tfSkipped = new Set();     // qi đã bỏ qua
+
+        function esc(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function updateHeaderProgress() {
+            let tfOk = 0;
+            tfList.forEach((_, qi) => {
+                if (tfSolved[qi] && tfSolved[qi].size === 4) tfOk++;
+            });
+            const total = mcqSolved.size + tfOk;
+            document.getElementById('solvedCount').textContent = total;
+            document.getElementById('solvedCountMobile').textContent = total;
+            document.getElementById('topProgressBar').style.width = Math.round((total / 70) * 100) + '%';
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            curIdx = 0;
+            document.getElementById('tab-mcq').classList.toggle('active', tab === 'mcq');
+            document.getElementById('tab-tf').classList.toggle('active', tab === 'tf');
+            renderCurrent();
+        }
+
+        function getList() {
+            return activeTab === 'mcq' ? mcqList : tfList;
+        }
+
+        function renderCurrent() {
+            const list = getList();
+            const host = document.getElementById('questionCardHost');
+            const letters = ['A', 'B', 'C', 'D'];
+            const labels = ['a', 'b', 'c', 'd'];
+
+            if (activeTab === 'mcq') {
+                const q = list[curIdx];
+                const isOk = mcqSolved.has(curIdx);
+                const wrongs = mcqWrongs[curIdx] || new Set();
+                host.innerHTML = `
+                <div class="bg-white rounded-3xl border-2 ${isOk ? 'border-emerald-400' : 'border-slate-200'} p-5 sm:p-7 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-100 text-blue-700">${q.topic}</span>
+                        <span class="text-xs font-extrabold text-slate-500">Câu ${curIdx + 1} / ${list.length}</span>
+                    </div>
+                    <p class="font-bold text-base sm:text-lg text-slate-900 leading-relaxed">
+                        <span class="text-blue-600">Câu ${curIdx + 1}.</span> ${esc(q.q)}
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        ${q.opts.map((opt, oi) => {
+                            let cls = 'text-left p-3.5 sm:p-4 rounded-2xl border-2 text-xs sm:text-sm font-medium transition flex items-start gap-2.5 ';
+                            if (isOk && oi === q.ans) {
+                                cls += 'bg-emerald-100 border-emerald-500 text-emerald-950 font-bold';
+                            } else if (wrongs.has(oi)) {
+                                cls += 'bg-rose-50 border-rose-300 text-rose-800';
+                            } else {
+                                cls += isOk ? 'bg-slate-50 border-slate-200 text-slate-400' : 'bg-white border-slate-200 hover:bg-blue-50 hover:border-blue-400';
+                            }
+                            return `<button ${isOk ? 'disabled' : ''} onclick="pickMCQ(${oi})" class="${cls}">
+                                <span class="font-extrabold shrink-0">${letters[oi]}.</span>
+                                <span>${esc(opt)}</span>
+                            </button>`;
+                        }).join('')}
+                    </div>
+                    ${isOk
+                        ? `<div class="p-3.5 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-bold">
+                                <i class="fa-solid fa-circle-check text-emerald-600 mr-1.5"></i>Chính xác! Đáp án đúng là <strong>${letters[q.ans]}</strong>.
+                           </div>`
+                        : (wrongs.size > 0
+                            ? `<div class="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold">
+                                    <i class="fa-solid fa-circle-xmark mr-1.5"></i>Chưa chính xác! Em hãy suy nghĩ và chọn lại đáp án khác nhé.
+                               </div>`
+                            : '')
+                    }
+                </div>`;
+            } else {
+                const q = list[curIdx];
+                const solvedSet = tfSolved[curIdx] || new Set();
+                const wrongSet = tfWrongs[curIdx] || new Set();
+                const allOk = solvedSet.size === 4;
+                host.innerHTML = `
+                <div class="bg-white rounded-3xl border-2 ${allOk ? 'border-emerald-400' : 'border-slate-200'} p-5 sm:p-7 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-teal-100 text-teal-800">${q.topic} • Đúng / Sai</span>
+                        <span class="text-xs font-extrabold ${allOk ? 'text-emerald-600' : 'text-slate-500'}">Câu ${curIdx + 1} / ${list.length} (${solvedSet.size}/4 ý đúng)</span>
+                    </div>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900 leading-relaxed">
+                        <span class="text-teal-700">Câu ${curIdx + 1}.</span> ${esc(q.title)}
+                    </h3>
+                    ${q.visual ? `<div>${q.visual}</div>` : ''}
+                    <div class="divide-y border rounded-2xl overflow-hidden">
+                        ${q.items.map((it, ii) => {
+                            const ok = solvedSet.has(ii);
+                            const err = wrongSet.has(ii);
+                            return `
+                            <div class="p-3.5 bg-slate-50/40 flex flex-col gap-2">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                    <p class="text-xs sm:text-sm text-slate-800"><strong>${labels[ii]})</strong> ${esc(it.t)}</p>
+                                    <div class="flex gap-2 shrink-0">
+                                        <button ${ok ? 'disabled' : ''} onclick="pickTF(${ii}, true)"
+                                            class="px-4 py-1.5 rounded-xl border text-xs font-bold transition flex-1 sm:flex-none ${ok && it.a === true ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 hover:bg-blue-50 border-slate-300'}">Đúng</button>
+                                        <button ${ok ? 'disabled' : ''} onclick="pickTF(${ii}, false)"
+                                            class="px-4 py-1.5 rounded-xl border text-xs font-bold transition flex-1 sm:flex-none ${ok && it.a === false ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-700 hover:bg-blue-50 border-slate-300'}">Sai</button>
+                                    </div>
+                                </div>
+                                ${ok
+                                    ? `<p class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg">✅ Chính xác! Đáp án là <strong>${it.a ? 'ĐÚNG' : 'SAI'}</strong>.</p>`
+                                    : (err
+                                        ? `<p class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-lg">❌ Chưa đúng! Em hãy suy nghĩ và chọn lại nhé.</p>`
+                                        : '')
+                                }
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>`;
+            }
+
+            // Cập nhật nút Prev / Next
+            document.getElementById('btnPrev').disabled = (curIdx === 0);
+            document.getElementById('btnNext').disabled = (curIdx === list.length - 1);
+
+            // Render bảng số câu nhảy nhanh
+            document.getElementById('gridTitle').textContent = activeTab === 'mcq'
+                ? 'Danh sách câu hỏi Phần I (1 – 50)'
+                : 'Danh sách câu hỏi Phần II (1 – 20)';
+            document.getElementById('questionGrid').innerHTML = list.map((_, idx) => {
+                let isDone = false;
+                let isSkip = false;
+                if (activeTab === 'mcq') {
+                    isDone = mcqSolved.has(idx);
+                    isSkip = mcqSkipped.has(idx);
+                } else {
+                    isDone = tfSolved[idx] && tfSolved[idx].size === 4;
+                    isSkip = tfSkipped.has(idx);
+                }
+                let cls = 'w-8 h-8 rounded-lg text-xs font-bold border transition ';
+                if (idx === curIdx) cls += 'bg-blue-600 text-white border-blue-600 ring-2 ring-blue-300';
+                else if (isDone) cls += 'bg-emerald-500 text-white border-emerald-500';
+                else if (isSkip) cls += 'bg-amber-300 text-amber-950 border-amber-400';
+                else cls += 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100';
+                return `<button onclick="curIdx=${idx};renderCurrent();" class="${cls}">${idx + 1}</button>`;
+            }).join('');
+
+            updateHeaderProgress();
+        }
+
+        function pickMCQ(oi) {
+            if (mcqSolved.has(curIdx)) return;
+            if (oi === mcqList[curIdx].ans) {
+                mcqSolved.add(curIdx);
+                mcqSkipped.delete(curIdx);
+            } else {
+                if (!mcqWrongs[curIdx]) mcqWrongs[curIdx] = new Set();
+                mcqWrongs[curIdx].add(oi);
+            }
+            renderCurrent();
+        }
+
+        function pickTF(ii, val) {
+            if (!tfSolved[curIdx]) tfSolved[curIdx] = new Set();
+            if (!tfWrongs[curIdx]) tfWrongs[curIdx] = new Set();
+            if (tfSolved[curIdx].has(ii)) return;
+
+            if (val === tfList[curIdx].items[ii].a) {
+                tfSolved[curIdx].add(ii);
+                tfWrongs[curIdx].delete(ii);
+                if (tfSolved[curIdx].size === 4) tfSkipped.delete(curIdx);
+            } else {
+                tfWrongs[curIdx].add(ii);
+            }
+            renderCurrent();
+        }
+
+        function prevQuestion() {
+            if (curIdx > 0) { curIdx--; renderCurrent(); }
+        }
+
+        function nextQuestion() {
+            const list = getList();
+            if (curIdx < list.length - 1) { curIdx++; renderCurrent(); }
+        }
+
+        function skipQuestion() {
+            if (activeTab === 'mcq') mcqSkipped.add(curIdx);
+            else tfSkipped.add(curIdx);
+            const list = getList();
+            if (curIdx < list.length - 1) curIdx++;
+            renderCurrent();
+        }
+
+        function resetAndShuffle() {
+            mcqSolved.clear();
+            mcqSkipped.clear();
+            Object.keys(mcqWrongs).forEach(k => delete mcqWrongs[k]);
+            tfSkipped.clear();
+            Object.keys(tfSolved).forEach(k => delete tfSolved[k]);
+            Object.keys(tfWrongs).forEach(k => delete tfWrongs[k]);
+            mcqList = shuffle(mcqRaw);
+            tfList = shuffle(tfRaw);
+            curIdx = 0;
+            renderCurrent();
+        }
+
+        window.onload = function() {
+            renderCurrent();
+        };
+    </script>
+</body>
+</html>
